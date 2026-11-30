@@ -1195,4 +1195,7 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    # Windows mặc định cp1252, không in được tiếng Việt.
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     raise SystemExit(main())

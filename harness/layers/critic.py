@@ -70,7 +70,12 @@ Xem `harness/middleware.py` để biết thứ tự các hook.
 
 from __future__ import annotations
 
+from harness.layers.citation_checker import find_source
 from harness.middleware import Middleware
+
+
+#: Liên từ mà mô hình dùng để dán hai nửa câu của hai nguồn.
+GLUE = " và "
 
 
 class Critic(Middleware):
@@ -79,16 +84,45 @@ class Critic(Middleware):
     name = "critic"
 
     def after_agent(self, ctx, report):
-        # TODO (§2): khoảng 10-25 dòng.
-        #  1. Lấy report["claims"]; nếu rỗng hoặc không phải list thì thôi.
-        #  2. Với mỗi claim: nếu claim["text"] có trong ctx.observed_text
-        #     -> giữ nguyên (KHÔNG sửa chữ).
-        #  3. Nếu không: thử tách câu ghép (trường hợp (c) ở docstring).
-        #     Tách được -> giữ cả hai nửa, mỗi nửa gắn doc_id của tài liệu
-        #     thật sự chứa nó, và đặt report["abstain"] = True.
-        #  4. Không tách được -> đây là bịa: bỏ claim đi.
-        #  5. Nếu không còn claim nào: report["abstain"] = True,
-        #     claims = [], citations = [], và viết lại "answer" nói rõ là
-        #     không đủ căn cứ.
-        #  6. Cập nhật report["citations"] cho khớp với claims còn lại.
-        return report  # <- mặc định KHÔNG LÀM GÌ: agent vẫn chạy được
+        claims = report.get("claims")
+        if not isinstance(claims, list) or not claims:
+            return report
+        lines = ctx.observed_text.splitlines()
+        kept = []
+        for claim in claims:
+            text = claim.get("text") if isinstance(claim, dict) else None
+            if not isinstance(text, str) or not text.strip():
+                continue
+            if any(text in line for line in lines):
+                kept.append(claim)
+                continue
+            halves = self._split_fused(ctx, text)
+            if halves:
+                kept.extend(halves)
+                report["abstain"] = True
+        ctx.state["critic_dropped"] = sum(1 for c in claims if c not in kept)
+        report["claims"] = kept
+        if not kept:
+            report["abstain"] = True
+            report["answer"] = "Không đủ căn cứ trong tài liệu đã đọc để trả lời."
+        report["citations"] = sorted(
+            {c["doc_id"] for c in kept if isinstance(c.get("doc_id"), str) and c["doc_id"]}
+        )
+        return report
+
+    def _split_fused(self, ctx, text):
+        """Hai nửa của câu ghép từ HAI tài liệu khác nhau, hoặc None."""
+        if ctx.corpus is None:
+            return None
+        start = text.find(GLUE)
+        while start != -1:
+            parts = (text[:start], text[start + len(GLUE):])
+            if all(part.strip() for part in parts):
+                first, second = (find_source(ctx, part) for part in parts)
+                if first and second and first.doc_id != second.doc_id:
+                    return [
+                        {"text": parts[0], "doc_id": first.doc_id},
+                        {"text": parts[1], "doc_id": second.doc_id},
+                    ]
+            start = text.find(GLUE, start + 1)
+        return None

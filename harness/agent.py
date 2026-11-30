@@ -257,7 +257,22 @@ F. KHI CÂU HỎI YÊU CẦU CHỌN MỘT KẾT LUẬN.
    MỘT chuỗi duy nhất, chép nguyên văn đúng từng chữ phương án đã chọn từ câu hỏi,
    không diễn giải lại. Chỉ chọn ĐÚNG MỘT; đưa nhiều hơn một phương án vào verdict
    bị coi là chưa quyết định gì cả. Trường answer vẫn phải trả lời đầy đủ câu hỏi
-   như bình thường. Câu hỏi không liệt kê phương án nào thì bỏ hẳn khóa verdict."""
+   như bình thường. Câu hỏi không liệt kê phương án nào thì bỏ hẳn khóa verdict.
+
+G. BA TÌNH HUỐNG KHÓ.
+   Nguồn mâu thuẫn: nếu hai tài liệu nói ngược nhau, không tự chọn phe và không
+   ghép hai câu thành một. Trích nguyên văn trọn dòng liên quan của CẢ HAI bên,
+   mỗi bên một phần tử claims riêng (dòng dài quá giới hạn ở mục D thì cắt bớt),
+   rồi đặt abstain thành đúng (true).
+   Không có số liệu: nếu tài liệu về đúng chủ đề cho biết số liệu chưa được ghi
+   nhận hoặc chưa cập nhật, không ước tính. Đặt abstain thành đúng (true) VÀ
+   trích nguyên văn dòng xác nhận điều đó làm một phần tử claims. Không áp dụng
+   cho câu hỏi mà bằng chứng đã đủ để trả lời.
+   Tìm kiếm: nếu câu hỏi gộp nhiều chủ đề, tìm riêng từng chủ đề. Nếu câu hỏi kể
+   một tình huống cụ thể, đổi nó thành tên chính sách, quy trình hoặc loại báo
+   cáo bao quát tình huống đó rồi tìm bằng tên ấy. Luôn chừa một lượt công cụ cho
+   việc nộp báo cáo. Khi câu hỏi yêu cầu cả số liệu lẫn kết luận, phải đọc tài
+   liệu chứa số liệu và trích số liệu đó trong claims trước khi chọn verdict."""
 
 
 def real_model_system_prompt(base: str = ARENA_SYSTEM_PROMPT) -> str:
